@@ -60,13 +60,15 @@ def normalize_quotes(text: str) -> str:
 
 @lru_cache(maxsize=2)
 def simplified_pattern(include_japanese: bool = False) -> re.Pattern[str]:
-    """由現有 OpenCC 字典判斷明確簡體，保留正體歧義及日文兼用的國／会。"""
+    """偵測明確簡體與指定正規化字，保留正體歧義及日文兼用的國／会。"""
     dictionary = files("opencc").joinpath("dictionary")
     def pairs(name):
         return [line.split("\t", 1) for line in dictionary.joinpath(name).read_text(encoding="utf-8").splitlines() if "\t" in line]
     mappings = pairs("STCharacters.txt")
     traditional = set("".join(target for _, target in mappings + pairs("TWVariants.txt")))
     characters = {source for source, _ in mappings if len(source) == 1} - traditional - set("机雇肴洒霉昵晒庄祢疱恒并虱葱疴叁")
+    # 讓先偵測再轉換的呼叫端也套用指定的「艹→草」正規化。
+    characters.add("艹")
     if not include_japanese:
         characters -= set("国会")
     # 「么」亦為臺灣正體；只以明確的疑問／指示詞組觸發。
@@ -116,7 +118,9 @@ class Converter:
         if not text:
             return text
         converted = self._apply_replacements(text)
-        converted = self._converter.convert(converted)
+        # 保留來源的副詞邊界，避免「牛只」詞條吞掉「白牛＋只剩」。
+        parts = re.split(r"((?<![一二三四五六七八九十百千萬万億亿兩两幾几多數数\d])只剩)", converted)
+        converted = "".join(part if i % 2 else self._converter.convert(part) for i, part in enumerate(parts))
         converted = self._apply_replacements(converted)
         # 「么兒」詞條不可覆蓋「這麼／那麼＋兒臣／兒戲／兒童」的跨詞邊界。
         converted = re.sub(r"([那這])么(?=兒(?:臣|戲|童))", r"\1麼", converted)

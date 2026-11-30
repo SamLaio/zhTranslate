@@ -8,6 +8,45 @@ from s2tw_converter.converter import Converter, convert_directory, convert_file,
 from s2tw_converter import simplified_pattern
 
 
+@pytest.mark.parametrize(('source','expected'),[
+    ('半長不短的頭髮現在還藏在帽子裡。','半長不短的頭髮現在還藏在帽子裡。'),
+    ('沒有這種髮色，也沒有那種髮型。','沒有這種髮色，也沒有那種髮型。'),
+    ('换一种发型，发现新颜色。','換一種髮型，發現新顏色。'),
+])
+def test_hair_words_do_not_merge_with_discovery_or_demonstratives(source,expected):
+    converter=Converter()
+    assert converter.convert(source)==expected
+    assert converter.convert(expected)==expected
+
+
+@pytest.mark.parametrize(('source', 'expected'), [
+    ('白牛只剩尾巴依旧黑色', '白牛只剩尾巴依舊黑色'),
+    ('淡烟旁的白牛只剩尾巴依舊黑色。', '淡煙旁的白牛只剩尾巴依舊黑色。'),
+    ('小狗只剩一只耳朵', '小狗只剩一隻耳朵'),
+    ('一隻剩下来的白牛', '一隻剩下來的白牛'),
+    ('一只牛与两只狗', '一隻牛與兩隻狗'),
+    ('三隻剩下來的牛隻', '三隻剩下來的牛隻'),
+])
+def test_zhi_sheng_adverb_does_not_merge_with_animal_classifier(source, expected):
+    converter = Converter()
+    assert converter.convert(source) == expected
+    assert converter.convert(expected) == expected
+
+
+@pytest.mark.parametrize(('source', 'expected'), [
+    ('艹', '草'),
+    ('艹地', '草地'),
+    ('艹！青草與草稿', '草！青草與草稿'),
+])
+def test_cao_normalization_is_detected_and_idempotent(source, expected):
+    converter = Converter()
+    assert simplified_pattern().search(source)
+    assert simplified_pattern(True).search(source)
+    assert converter.convert(source) == expected
+    assert converter.convert(expected) == expected
+    assert not simplified_pattern().search(expected)
+
+
 def test_shenme_before_erzi_does_not_leave_simplified_me():
     converter = Converter()
     for text in ('什么儿子', '什么兒子', '什麼兒子', '你要什么兒子？'):
