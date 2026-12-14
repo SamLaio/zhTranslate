@@ -123,7 +123,7 @@ class Converter:
         converted = "".join(part if i % 2 else self._converter.convert(part) for i, part in enumerate(parts))
         converted = self._apply_replacements(converted)
         # 「么兒」詞條不可覆蓋「這麼／那麼＋兒臣／兒戲／兒童」的跨詞邊界。
-        converted = re.sub(r"([那這])么(?=兒(?:臣|戲|童))", r"\1麼", converted)
+        converted = re.sub(r"([那這怎什])么(?=兒(?:臣|戲|童|子))", r"\1麼", converted)
         converted = re.sub(r"那麼妹(?!妹)", "那么妹", converted)
         if self.convert_quotes:
             converted = normalize_quotes(converted)
